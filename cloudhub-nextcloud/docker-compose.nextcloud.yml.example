@@ -1,0 +1,50 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: STRONG_PASSWORD_ROOT
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: STRONG_PASSWORD_USER
+    volumes:
+       - nextcloud_db:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  app:
+    image: nextcloud:apache
+    restart: unless-stopped
+    depends_on:
+     - db
+     - redis
+     - imaginary
+    ports:
+     - 8080:80
+    environment:
+     MYSQL_HOST: db
+     MYSQL_DATABASE: nextcloud
+     MYSQL_USER: nextcloud
+     MYSQL_PASSWORD: STRONG_PASSWORD_USER
+     REDIS_HOST: redis
+    volumes:
+     - nextcloud_config:/var/www/html
+     - /mnt/nextcloud_data:/var/www/html/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - /etc/caddy/ssl:/etc/caddy/ssl:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+volumes:
+  nextcloud_db:
+  nextcloud_config:

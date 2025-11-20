@@ -1,0 +1,16 @@
+# 1) Redirect any HTTP request to HTTPS
+http://cloud.example.com {
+    redir https://{host}{uri} permanent
+}
+
+# 2) Serve HTTPS with HSTS and proxy to Nextcloud on port 8080
+cloud.example.com {
+    tls /etc/caddy/ssl/cloud.example.com.crt /etc/caddy/ssl/cloud.example.com.key
+
+    # Inject HSTS into every response
+    header {
+        Strict-Transport-Security "max-age=15552000; includeSubDomains; preload"
+    }
+
+    reverse_proxy 127.0.0.1:8080
+}

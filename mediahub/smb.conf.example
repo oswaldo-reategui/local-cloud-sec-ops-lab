@@ -1,0 +1,52 @@
+   # Use SMB 3.0 or above (strongest security)
+   server min protocol = SMB2
+   server max protocol = SMB3
+
+   # Set logging level to log all events
+   log level = 2
+
+   # Enable SMB signing to prevent man-in-the-middle attacks
+   server signing = mandatory
+
+   # Limit user access to known users
+   guest account = nobody
+   map to guest = never
+
+   # Restrict access by user authentication (no guest access)
+   security = user
+   passdb backend = tdbsam
+
+   # Adjust the IP range for your local network
+   hosts allow = 192.168.0.0/24
+   hosts deny = ALL
+
+   # Enforce SMB encryption
+   smb encrypt = required
+
+   [Media]
+   # Path to the Media folder
+   path = /home/media/apps/filebrowser/Media
+
+   # Set appropriate permissions
+   read only = no
+   writeable = yes
+
+   # Only allow certain users to access the folder
+   valid users = media
+
+   # Force access to this directory by a specific user (optional)
+    force user = media
+    force group = media
+
+   # Ensure the share is not available to the public
+   guest ok = no
+
+   # Restrict file and folder access to users with proper permissions
+   create mask = 0770
+   directory mask = 0770
+
+   # Enable access control to prevent unauthorized file modifications
+   hide dot files = yes
+
+   # Enable file locking (important for security)
+   oplocks = yes

@@ -1,0 +1,36 @@
+# macOS / system
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Secrets
+secrets/
+**/*.key
+**/*.crt
+**/*.json
+**/*.pem
+*.env
+*.env.*
+
+# Docker / runtime data
+**/data/
+**/db/
+**/config/
+**/transcode/
+**/logs/
+**/cache/
+mnt/nextcloud_data/
+
+# Nextcloud data & app files (sensitive)
+cloudhub-nextcloud/data/
+cloudhub-nextcloud/html/
+
+# Aapanel / Stackposts runtime directories
+socialhub-aapanel/www/
+socialhub-aapanel/runtime/
+socialhub-aapanel/uploads/
+
+# Node
+node_modules/

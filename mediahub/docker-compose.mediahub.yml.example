@@ -1,0 +1,106 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    cpu_period: 100000
+    cpu_quota: 50000
+    mem_limit: 1g
+    environment:
+      - VPN_SERVICE_PROVIDER=pia
+      - PIA_PORT_FORWARDING=on
+      - PORT_FORWARDING=on
+      - OPENVPN_USER=YOUR_PIA_USERNAME
+      - OPENVPN_PASSWORD=YOUR_PIA_PASSWORD
+      - SERVER_REGION=CHOOSE_REGION
+      - PUBLIC_DNS=1.1.1.1,1.0.0.1
+      - FALLBACK_DNS=8.8.8.8,8.8.4.4
+      - TZ=Europe/Berlin
+    ports:
+      - "6800:6800/tcp"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/v1/publicip/ip"]
+      interval: 1m
+      timeout: 20s
+      retries: 5
+    restart: unless-stopped
+
+  aria2:
+    image: p3terx/aria2-pro:latest
+    container_name: aria2
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - ./filebrowser/Downloads:/downloads
+      - gluetun_data:/gluetun
+    environment:
+      - PUID=1001
+      - PGID=1001
+      - TZ=Europe/Berlin
+      - UMASK=000
+      - ARIA2_DOWNLOAD_DIR=/downloads
+      - ARIA2_ENABLE_RPC=true
+      - RPC_SECRET=STRONG_PASSWORD_RPC
+      - RPC_PORT=6800
+      - ARIA2_RPC_ALLOW_ORIGIN_ALL=true
+      - ARIA2_RPC_ALLOW_CORS_ALL=true
+      - ARIA2_LISTEN_PORT=6881
+    restart: unless-stopped
+
+  ariang:
+    image: p3terx/ariang:latest
+    container_name: ariang
+    depends_on:
+      - aria2
+    environment:
+      - RPC_HOST=127.0.0.1
+      - RPC_PORT=6800
+      - RPC_SECRET=STRONG_PASSWORD_RPC
+    command: ["--port", "6880"]
+    ports:
+      - "6880:6880"
+    restart: unless-stopped
+
+  filebrowser:
+    image: filebrowser/filebrowser:s6
+    container_name: filebrowser
+    ports:
+      - "8081:80"
+    volumes:
+      - ./filebrowser:/srv
+      - ./filebrowser.db:/database/filebrowser.db
+      - ./settings.json:/config/settings.json
+      - ./filebrowser/Downloads:/srv/Downloads
+    environment:
+      - PUID=1001
+      - PGID=1001
+    restart: unless-stopped
+
+  plex:
+    image: plexinc/pms-docker:latest
+    container_name: plex
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=Europe/Berlin
+    volumes:
+      - ./plex/config:/config
+      - ./plex/transcode:/transcode
+      - ./filebrowser/Media:/data
+    ports:
+      - "32400:32400"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:32400/web"]
+      interval: 1m
+      timeout: 20s
+      retries: 5
+    cpu_period: 100000
+    cpu_quota: 40000
+
+volumes:
+  gluetun_data:
